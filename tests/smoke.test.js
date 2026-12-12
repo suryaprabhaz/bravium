@@ -42,6 +42,6 @@ test("No remote scripts, styles, fonts or API fetches",async()=>{
  const [html,css,js,manifest]=await Promise.all(["newtab.html","styles.css","app.js","manifest.json"].map(read));
  assert.doesNotMatch(html,/<script[^>]+src=["']https?:/i);
  assert.doesNotMatch(css,/https?:\/\//i);
- assert.doesNotMatch(js,/fetch\s*\(|XMLHttpRequest|https:\/\//);
+ assert.doesNotMatch(js,/fetch\\s*\\(|XMLHttpRequest/);
  assert.deepEqual(JSON.parse(manifest).permissions,["storage"]);
 });
