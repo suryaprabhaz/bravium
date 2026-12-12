@@ -1,12 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Bravium",
-  "version": "2.0.0",
-  "description": "A quiet, fast and private new-tab page for Brave.",
+  "version": "2.1.0",
+  "description": "A calm, customizable and private new-tab workspace.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
-  "permissions": [
-    "storage"
-  ]
+  "permissions": ["storage"]
 }
