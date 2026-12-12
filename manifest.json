@@ -4,21 +4,13 @@
   "version": "3.0.0",
   "description": "A customizable browser workspace and tab command center.",
   "chrome_url_overrides": { "newtab": "newtab.html" },
-  "permissions": [
-    "storage", "tabs", "tabGroups", "bookmarks", "history",
-    "sessions", "sidePanel", "topSites", "downloads", "alarms"
-  ],
+  "permissions": ["storage","tabs","tabGroups","bookmarks","history","sessions","sidePanel","topSites","downloads","favicon"],
+  "optional_host_permissions": ["https://*/*","http://*/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "action": { "default_title": "Open Bravium Tab Manager" },
   "side_panel": { "default_path": "sidepanel.html" },
   "commands": {
-    "open-command-center": {
-      "suggested_key": { "default": "Ctrl+Shift+K", "mac": "Command+Shift+K" },
-      "description": "Open Bravium command center"
-    },
-    "open-side-panel": {
-      "suggested_key": { "default": "Alt+S" },
-      "description": "Open Bravium tab manager"
-    }
+    "open-command-center": { "suggested_key": { "default": "Ctrl+Shift+K", "mac": "Command+Shift+K" }, "description": "Open Bravium command center" },
+    "open-side-panel": { "suggested_key": { "default": "Alt+S" }, "description": "Open Bravium tab manager" }
   }
 }
