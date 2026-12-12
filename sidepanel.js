@@ -10,7 +10,7 @@ async function render(){
   const sort=$("sort").value;if(sort==="title")rows.sort((a,b)=>(a.title||"").localeCompare(b.title||""));else if(sort==="domain")rows.sort((a,b)=>domainOf(a.url).localeCompare(domainOf(b.url)));else rows.sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0));
   if(activeSpace!=="all")rows=rows.filter(t=>String(t.groupId)===activeSpace);
   visibleTabs=rows;$("summary").textContent=rows.length+" tabs · "+new Set(rows.map(t=>t.windowId)).size+" windows";
-  const groups=new Map();for(const tab of rows){const key=domainOf(tab.url);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(tab)}
+  const groups=new Map();for(const tab of rows){const mode=$("groupMode").value;const key=mode==="window"?"Window "+tab.windowId:mode==="none"?"All tabs":domainOf(tab.url);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(tab)}
   for(const [domain,tabs] of groups){const section=document.createElement("section");section.className="group";const head=document.createElement("div");head.className="group-head";head.textContent=domain+" · "+tabs.length;const groupBtn=document.createElement("button");groupBtn.textContent="Group";groupBtn.onclick=()=>groupDomain(tabs);head.append(groupBtn);section.append(head);for(const t of tabs)section.append(tabRow(t));$("results").append(section)}
   renderSpaces();if(!rows.length)empty("No matching tabs.");
  }else if(activeFilter==="bookmarks"){
@@ -29,7 +29,7 @@ function tabRow(t){const row=document.createElement("div");row.className="tab";c
 function empty(msg){const p=document.createElement("div");p.className="empty";p.textContent=msg;$("results").append(p)}
 async function groupDomain(tabs){const ids=tabs.map(t=>t.id);if(ids.length)await chrome.tabs.group({tabIds:ids});await render()}
 function renderSpaces(){const root=$("spaces");root.replaceChildren();const all=document.createElement("button");all.className="space"+(activeSpace==="all"?" active":"");all.textContent="All tabs";all.onclick=()=>{activeSpace="all";render()};root.append(all);const groups=new Map();for(const t of allTabs)if(t.groupId>=0)groups.set(t.groupId,t.groupId);for(const [id] of groups){chrome.tabGroups.get(id).then(g=>{const b=document.createElement("button");b.className="space"+(activeSpace===String(id)?" active":"");b.textContent=g.title||"Group "+id;b.onclick=()=>{activeSpace=String(id);render()};root.append(b)})}}
-$("query").addEventListener("input",render);$("sort").addEventListener("change",render);$("refresh").addEventListener("click",render);
+$("query").addEventListener("input",render);$("sort").addEventListener("change",render);$("groupMode").addEventListener("change",render);$("refresh").addEventListener("click",render);
 document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{activeFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));
 $("groupDomains").addEventListener("click",async()=>{const map=new Map();for(const t of visibleTabs){const d=domainOf(t.url);if(!map.has(d))map.set(d,[]);map.get(d).push(t.id)}for(const ids of map.values())if(ids.length>1)await chrome.tabs.group({tabIds:ids});render()});
 $("closeDuplicates").addEventListener("click",async()=>{const seen=new Set(),close=[];for(const t of [...allTabs].sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))){const key=t.url.split("#")[0];if(seen.has(key)&&!t.pinned)close.push(t.id);else seen.add(key)}if(close.length&&confirm("Close "+close.length+" duplicate tabs?"))await chrome.tabs.remove(close);render()});
