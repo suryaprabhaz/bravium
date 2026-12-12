@@ -1,30 +1,30 @@
-# Bravium 2.0
+# Bravium 2.1
 
-Bravium is a small, local-first new-tab extension for Brave. This is a deliberate reset: no experimental widgets, external APIs, remote fonts, content scripts, background worker, or account integrations.
+Bravium is a local-first new-tab extension for Brave. It is an app-first launch space with a calm, minimal interface and optional widgets.
 
-## What works
-- Local clock and date, using the operating system's current local timezone.
-- Search with Brave, Google, DuckDuckGo, Bing, YouTube or GitHub. Enter a domain such as `github.com` to open it directly.
-- Editable quick links (up to 24), tasks with completion/deletion, and an autosaving scratchpad.
-- Focus timer with 25-minute, 5-minute and 15-minute presets.
-- Three tested-by-design appearance modes: Obsidian, Paper and Slate.
+## Features
+- Local clock and date using the operating system's current timezone.
+- Search with Brave, Google, DuckDuckGo, Bing, YouTube or GitHub; enter a domain to open it directly.
+- App launcher with up to 24 editable shortcuts and locally rendered app marks.
+- Optional widgets: App launcher, Focus timer and Daily thought. Toggle widgets in **Customize widgets**.
+- Six themes: Obsidian, Apple Frost, Marvel (red palette), DC (blue and gold palette), Nebula and Paper.
 - 12/24-hour clock preference.
 - Local JSON export/import.
-- Settings and personal data persist in browser storage.
+- Settings, widgets and shortcuts persist in browser storage.
+
+Notes, to-do lists and day-progress tracking are intentionally excluded.
 
 ## Install
 1. Open `brave://extensions`.
 2. Enable Developer mode.
-3. Remove the older Bravium installation or click Reload after replacing its files.
-4. Select **Load unpacked** and choose this folder (the one containing `manifest.json`).
+3. Click **Reload** on Bravium, or remove the old installation and choose **Load unpacked** on this folder.
+4. Open a new tab.
 
-The extension overrides the new-tab page. Open a new tab to use it.
+## Privacy
+The only extension permission is `storage`. No background worker, content scripts, host permissions, remote fonts, external APIs, analytics or account login. Search navigation occurs only after submitting a query. App marks are rendered locally; no remote favicon service is used.
 
-## Privacy and permissions
-The only extension permission is `storage`. Bravium has no background worker, content scripts, host permissions, network API calls, remote fonts, analytics or account login. Search navigation happens only after you submit a query. Your tasks, note, shortcuts and preferences remain in this browser.
-
-## Design and implementation
-Vanilla HTML, CSS and JavaScript modules. No framework, build step, external dependency, AI service, or remote asset. The UI is intentionally restrained and every visible control has a defined action.
+## Implementation
+Vanilla HTML, CSS and JavaScript modules. No framework, build step, external dependency or remote asset. Theme names inspired by Marvel and DC refer to color palettes only; the extension does not include official artwork or character assets.
 
 ## Reference and license
-Bravium is an independent rebuild informed by the feature and interaction ideas in [BetterTab](https://github.com/rahul-codes-insta/better-tab). BetterTab is MIT-licensed; see [NOTICE](NOTICE) for attribution. Bravium's own code is released under the MIT License in [LICENSE](LICENSE).
+Bravium is an independent rebuild informed by feature and interaction ideas in [BetterTab](https://github.com/rahul-codes-insta/better-tab). BetterTab is MIT-licensed; see [NOTICE](NOTICE) for attribution. Bravium's own code is released under the MIT License in [LICENSE](LICENSE).
