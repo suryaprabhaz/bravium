@@ -60,12 +60,12 @@ export function sanitizeState(input={}){
   if(!["midnight","paper","nord","dracula","forest","rose","system"].includes(s.theme))s.theme="midnight";
   if(!["12","24"].includes(String(s.clockFormat)))s.clockFormat="24";
   if(!ENGINES[s.searchEngine])s.searchEngine="brave";
-  s.boards=Array.isArray(s.boards)?s.boards.filter(b=>b&&typeof b.name==="string").map(b=>({...b,id:String(b.id||crypto.randomUUID()),links:Array.isArray(b.links)?b.links.filter(l=>l&&typeof l.name==="string"&&normalizeAddress(l.url)).map(l=>({...l,url:normalizeAddress(l.url)})):[]})):structuredClone(DEFAULT_STATE.boards);
+  s.boards=Array.isArray(s.boards)?s.boards.filter(b=>b&&typeof b.name==="string").slice(0,20).map(b=>({...b,name:b.name.slice(0,32),id:String(b.id||crypto.randomUUID()),links:Array.isArray(b.links)?b.links.filter(l=>l&&typeof l.name==="string"&&normalizeAddress(l.url)).slice(0,48).map(l=>({...l,name:l.name.slice(0,40),url:normalizeAddress(l.url)})):[]})):structuredClone(DEFAULT_STATE.boards);
   s.widgets=Array.isArray(s.widgets)?[...new Set(s.widgets.filter(x=>["bookmarks","focus","tasks","calendar","calculator","recent","weather","worldclock","downloads","rss","quote","topSites"].includes(x)))]:structuredClone(DEFAULT_STATE.widgets);
   s.tasks=Array.isArray(s.tasks)?s.tasks.filter(t=>t&&typeof t.text==="string").slice(0,500):[];
   s.note=typeof s.note==="string"?s.note.slice(0,20000):"";
-  s.worldClocks=Array.isArray(s.worldClocks)?s.worldClocks.slice(0,8):structuredClone(DEFAULT_STATE.worldClocks);
-  s.rss=Array.isArray(s.rss)?s.rss.filter(x=>x&&typeof x.url==="string").slice(0,20):[];
+  s.worldClocks=Array.isArray(s.worldClocks)?s.worldClocks.filter(zone=>{try{new Intl.DateTimeFormat("en",{timeZone:zone});return true}catch{return false}}).slice(0,8):structuredClone(DEFAULT_STATE.worldClocks);
+  s.rss=Array.isArray(s.rss)?s.rss.filter(x=>x&&normalizeAddress(x.url)).slice(0,20).map(x=>({...x,url:normalizeAddress(x.url)})):[];
   s.appearance={...DEFAULT_STATE.appearance,...(s.appearance||{})};
   s.appearance.customCSS=sanitizeCSS(s.appearance.customCSS);
   s.background={...DEFAULT_STATE.background,...(s.background||{})};
