@@ -1,0 +1,39 @@
+import {domainOf} from "./core.js";
+const $=id=>document.getElementById(id);
+let activeFilter="tabs",allTabs=[],visibleTabs=[],activeSpace="all";
+const favicon=url=>{try{return chrome.runtime.getURL("_favicon/") + "?pageUrl="+encodeURIComponent(url)+"&size=32"}catch{return ""}};
+async function getTabs(){allTabs=(await chrome.tabs.query({})).filter(t=>t.url&&!/^(chrome|brave|edge|devtools):/i.test(t.url));}
+async function render(){
+ const q=$("query").value.trim().toLowerCase(); $("results").replaceChildren();
+ if(activeFilter==="tabs"){
+  await getTabs(); let rows=allTabs.filter(t=>!q||(t.title+" "+t.url).toLowerCase().includes(q));
+  const sort=$("sort").value;if(sort==="title")rows.sort((a,b)=>(a.title||"").localeCompare(b.title||""));else if(sort==="domain")rows.sort((a,b)=>domainOf(a.url).localeCompare(domainOf(b.url)));else rows.sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0));
+  if(activeSpace!=="all")rows=rows.filter(t=>String(t.groupId)===activeSpace);
+  visibleTabs=rows;$("summary").textContent=rows.length+" tabs · "+new Set(rows.map(t=>t.windowId)).size+" windows";
+  const groups=new Map();for(const tab of rows){const mode=$("groupMode").value;const key=mode==="window"?"Window "+tab.windowId:mode==="none"?"All tabs":domainOf(tab.url);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(tab)}
+  for(const [domain,tabs] of groups){const section=document.createElement("section");section.className="group";const head=document.createElement("div");head.className="group-head";head.textContent=domain+" · "+tabs.length;const groupBtn=document.createElement("button");groupBtn.textContent="Group";groupBtn.onclick=()=>groupDomain(tabs);head.append(groupBtn);section.append(head);for(const t of tabs)section.append(tabRow(t));$("results").append(section)}
+  renderSpaces();if(!rows.length)empty("No matching tabs.");
+ }else if(activeFilter==="bookmarks"){
+  const tree=await chrome.bookmarks.getTree();const items=[];const walk=nodes=>nodes.forEach(n=>{if(n.url)items.push(n);else walk(n.children||[])});walk(tree);
+  const filtered=items.filter(x=>!q||(x.title+" "+x.url).toLowerCase().includes(q)).slice(0,150);$("summary").textContent=filtered.length+" bookmarks";
+  for(const b of filtered){const a=document.createElement("a");a.className="bookmark";a.href=b.url;a.textContent=b.title||b.url;a.target="_blank";$("results").append(a)}if(!filtered.length)empty("No matching bookmarks.");
+ }else if(activeFilter==="history"){
+  const items=await chrome.history.search({text:q,startTime:Date.now()-30*86400000,maxResults:100});$("summary").textContent=items.length+" history entries";
+  for(const h of items){const row=document.createElement("div");row.className="tab";const main=document.createElement("div");main.className="tab-main";const title=document.createElement("div");title.className="tab-title";title.textContent=h.title||h.url;const url=document.createElement("div");url.className="tab-url";url.textContent=h.url;main.append(title,url);main.onclick=()=>chrome.tabs.create({url:h.url});row.append(main);$("results").append(row)}if(!items.length)empty("No matching history.");
+ }else{
+  const items=await chrome.sessions.getRecentlyClosed({maxResults:50});const filtered=items.filter(x=>{const t=x.tab||x.window?.tabs?.[0];return t&&(!q||((t.title||"")+" "+(t.url||"")).toLowerCase().includes(q))});$("summary").textContent=filtered.length+" recently closed";
+  for(const item of filtered){const t=item.tab||item.window?.tabs?.[0];const row=document.createElement("div");row.className="tab";const main=document.createElement("div");main.className="tab-main";const title=document.createElement("div");title.className="tab-title";title.textContent=t.title||t.url;const url=document.createElement("div");url.className="tab-url";url.textContent=t.url||"Closed window";main.append(title,url);const restore=document.createElement("button");restore.textContent="Restore";restore.onclick=()=>chrome.sessions.restore(item.tab?.sessionId||item.window?.sessionId).then(render);row.append(main,restore);$("results").append(row)}if(!filtered.length)empty("Nothing recently closed.");
+ }
+}
+function tabRow(t){const row=document.createElement("div");row.className="tab";const img=document.createElement("img");img.className="favicon";img.src=favicon(t.url);img.alt="";const main=document.createElement("div");main.className="tab-main";const title=document.createElement("div");title.className="tab-title";title.textContent=t.title||"Untitled tab";const url=document.createElement("div");url.className="tab-url";url.textContent=t.url;main.append(title,url);main.onclick=()=>chrome.tabs.update(t.id,{active:true}).then(()=>chrome.windows.update(t.windowId,{focused:true}));const actions=document.createElement("div");actions.className="actions";for(const [label,fn] of [["Pin",()=>chrome.tabs.update(t.id,{pinned:!t.pinned}).then(render)],["Sleep",()=>chrome.tabs.discard(t.id).then(render)],["×",()=>chrome.tabs.remove(t.id).then(render)]]){const b=document.createElement("button");b.textContent=label;b.title=label;b.onclick=fn;actions.append(b)}row.append(img,main,actions);return row}
+function empty(msg){const p=document.createElement("div");p.className="empty";p.textContent=msg;$("results").append(p)}
+async function groupDomain(tabs){const ids=tabs.map(t=>t.id);if(ids.length)await chrome.tabs.group({tabIds:ids});await render()}
+function renderSpaces(){const root=$("spaces");root.replaceChildren();const all=document.createElement("button");all.className="space"+(activeSpace==="all"?" active":"");all.textContent="All tabs";all.onclick=()=>{activeSpace="all";render()};root.append(all);const groups=new Map();for(const t of allTabs)if(t.groupId>=0)groups.set(t.groupId,t.groupId);for(const [id] of groups){chrome.tabGroups.get(id).then(g=>{const b=document.createElement("button");b.className="space"+(activeSpace===String(id)?" active":"");b.textContent=g.title||"Group "+id;b.onclick=()=>{activeSpace=String(id);render()};root.append(b)})}}
+$("query").addEventListener("input",render);$("sort").addEventListener("change",render);$("groupMode").addEventListener("change",render);$("refresh").addEventListener("click",render);
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{activeFilter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));
+$("groupDomains").addEventListener("click",async()=>{const map=new Map();for(const t of visibleTabs){const d=domainOf(t.url);if(!map.has(d))map.set(d,[]);map.get(d).push(t.id)}for(const ids of map.values())if(ids.length>1)await chrome.tabs.group({tabIds:ids});render()});
+$("closeDuplicates").addEventListener("click",async()=>{const seen=new Set(),close=[];for(const t of [...allTabs].sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))){const key=t.url.split("#")[0];if(seen.has(key)&&!t.pinned)close.push(t.id);else seen.add(key)}if(close.length&&confirm("Close "+close.length+" duplicate tabs?"))await chrome.tabs.remove(close);render()});
+$("closeOld").addEventListener("click",async()=>{const cutoff=Date.now()-7*86400000;const ids=allTabs.filter(t=>!t.active&&!t.pinned&&(t.lastAccessed||0)<cutoff).map(t=>t.id);if(ids.length&&confirm("Close "+ids.length+" inactive tabs older than 7 days?"))await chrome.tabs.remove(ids);render()});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("query").focus()}if(e.key==="Escape")$("query").value=""});
+chrome.tabs.onCreated.addListener(render);chrome.tabs.onRemoved.addListener(render);chrome.tabs.onUpdated.addListener((id,info)=>{if(info.status==="complete")render()});chrome.tabs.onActivated.addListener(render);
+render();

@@ -1,1 +1,1 @@
-{"name":"bravium","version":"2.0.0","private":true,"type":"module","scripts":{"check":"node --check app.js && node --check core.js && node --test"},"engines":{"node":">=20"}}
+{"name":"bravium","version":"3.0.0","private":true,"type":"module","scripts":{"check":"node --check app.js && node --check core.js && node --check background.js && node --check sidepanel.js && node --test"},"engines":{"node":">=20"}}
