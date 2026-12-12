@@ -28,7 +28,7 @@ test("Theme definitions are present", async () => {
 });
 test("Core features are wired", async () => {
  const j=await read("app.js");
- for(const id of ["search","taskForm","openSettings","start","export","appForm"]) assert.ok(j.includes('$("#'+id+'")'),id);
+ for(const id of ["search","taskForm","openSettings","start","export","appForm"]) assert.ok(j.includes('$("' + id + '")'),id);
 });
 test("Advanced widget modules exist", async () => {
  const j=await read("advanced.js");
