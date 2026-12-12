@@ -143,7 +143,7 @@ function bindEvents() {
   $("linkForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const name=$("linkName").value.trim(),raw=$("linkUrl").value.trim(),url=normalizeAddress(raw);
-    if(!name||!url){$("linkError").textContent="Enter a name and a valid website address (https://…).";return}
+    if(!name||!url){$("linkError").textContent="Enter a name and a valid website address.";return}
     if(state.links.length>=24){$("linkError").textContent="You can save up to 24 shortcuts.";return}
     state.links.push({id:crypto.randomUUID(),name,url});await saveState();renderLinks();event.target.reset();$("linkError").textContent="";closeDialog("linkDialog");
   });
