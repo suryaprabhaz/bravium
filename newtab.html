@@ -1,105 +1,24 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#101114">
-  <title>Bravium</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#101114">
+<title>Bravium</title><link rel="stylesheet" href="styles.css">
 </head>
-<body data-theme="dark">
-  <main class="page">
-    <header class="topbar">
-      <a class="wordmark" href="#" aria-label="Bravium home">BRAVIUM<span>/</span></a>
-      <div class="top-actions">
-        <span class="local-label">LOCAL · PRIVATE</span>
-        <button class="icon-button" id="settingsOpen" type="button" aria-label="Open settings" title="Settings">☷</button>
-      </div>
-    </header>
-
-    <section class="hero" aria-label="Local time and web search">
-      <p class="date-line" id="dateLine">MONDAY, 01 JANUARY</p>
-      <time class="clock" id="clock" aria-live="off">00:00</time>
-      <p class="greeting" id="greeting">A clear space for the next thing.</p>
-      <form class="search" id="searchForm" role="search">
-        <label class="sr-only" for="searchInput">Search the web or enter a website</label>
-        <span class="search-mark" aria-hidden="true">⌕</span>
-        <input id="searchInput" name="q" type="search" placeholder="Search the web or enter an address" autocomplete="off" spellcheck="false" required>
-        <select id="searchEngine" aria-label="Search engine">
-          <option value="brave">Brave</option>
-          <option value="google">Google</option>
-          <option value="duckduckgo">DuckDuckGo</option>
-          <option value="bing">Bing</option>
-          <option value="youtube">YouTube</option>
-          <option value="github">GitHub</option>
-        </select>
-        <button class="search-submit" type="submit" aria-label="Search">↵</button>
-      </form>
-    </section>
-
-    <section class="links-section" aria-labelledby="linksHeading">
-      <div class="section-heading">
-        <div><p class="eyebrow">YOUR SHORTCUTS</p><h2 id="linksHeading">Quick access</h2></div>
-        <button class="text-button" id="addLinkOpen" type="button">＋ Add link</button>
-      </div>
-      <div class="link-grid" id="linkGrid"></div>
-    </section>
-
-    <section class="work-grid" aria-label="Personal tools">
-      <article class="panel task-panel">
-        <div class="panel-heading"><div><p class="eyebrow">01 / TASKS</p><h2>To-do</h2></div><span class="panel-meta" id="taskCount">0 open</span></div>
-        <form class="inline-form" id="taskForm"><label class="sr-only" for="taskInput">New task</label><input id="taskInput" maxlength="120" placeholder="Add something to do…" autocomplete="off"><button type="submit" aria-label="Add task">＋</button></form>
-        <ul class="task-list" id="taskList"></ul>
-        <p class="empty-state" id="taskEmpty">Nothing pending. Keep it that way.</p>
-      </article>
-
-      <article class="panel note-panel">
-        <div class="panel-heading"><div><p class="eyebrow">02 / NOTES</p><h2>Scratchpad</h2></div><span class="panel-meta" id="noteStatus">Saved locally</span></div>
-        <label class="sr-only" for="noteInput">Your note</label>
-        <textarea id="noteInput" maxlength="12000" placeholder="Write it down. It stays on this device."></textarea>
-      </article>
-
-      <article class="panel focus-panel">
-        <div class="panel-heading"><div><p class="eyebrow">03 / FOCUS</p><h2>Timer</h2></div><span class="panel-meta" id="timerMode">FOCUS</span></div>
-        <div class="timer-display" id="timerDisplay" role="timer" aria-live="off">25:00</div>
-        <div class="timer-controls"><button class="button-primary" id="timerStart" type="button">Start</button><button class="button-secondary" id="timerReset" type="button">Reset</button></div>
-        <div class="timer-presets"><button type="button" data-minutes="25" data-mode="FOCUS">25 min</button><button type="button" data-minutes="5" data-mode="SHORT BREAK">5 min</button><button type="button" data-minutes="15" data-mode="LONG BREAK">15 min</button></div>
-      </article>
-
-      <article class="panel day-panel">
-        <div class="panel-heading"><div><p class="eyebrow">04 / TODAY</p><h2>Day progress</h2></div><span class="panel-meta" id="dayPercent">0%</span></div>
-        <div class="day-track"><span id="dayProgress"></span></div>
-        <p class="day-copy" id="dayCopy">Make the hours count.</p>
-      </article>
-    </section>
-
-    <footer class="footer">
-      <span>BRAVIUM · BUILT TO STAY OUT OF YOUR WAY</span>
-      <div><button class="text-button" id="backupExport" type="button">Export data</button><button class="text-button" id="backupImport" type="button">Import data</button><input id="backupFile" type="file" accept="application/json" hidden></div>
-    </footer>
-  </main>
-
-  <dialog class="dialog" id="settingsDialog">
-    <form method="dialog" class="dialog-shell">
-      <div class="dialog-heading"><div><p class="eyebrow">PREFERENCES</p><h2>Settings</h2></div><button class="icon-button" value="cancel" aria-label="Close settings">×</button></div>
-      <label class="setting-row">Appearance<select id="themeSelect"><option value="dark">Obsidian</option><option value="light">Paper</option><option value="slate">Slate</option></select></label>
-      <label class="setting-row">Clock format<select id="clockFormat"><option value="24">24-hour</option><option value="12">12-hour</option></select></label>
-      <label class="setting-row">Default search<select id="defaultEngine"><option value="brave">Brave Search</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube</option><option value="github">GitHub</option></select></label>
-      <p class="dialog-footnote">Time follows your computer's local time zone. Your data stays in this browser. No account, analytics, external fonts or background services.</p>
-      <div class="dialog-actions"><button class="button-secondary" id="resetData" type="button">Reset all data</button><button class="button-primary" value="done">Done</button></div>
-    </form>
-  </dialog>
-
-  <dialog class="dialog" id="linkDialog">
-    <form class="dialog-shell" id="linkForm">
-      <div class="dialog-heading"><div><p class="eyebrow">SHORTCUTS</p><h2>Add a link</h2></div><button class="icon-button" id="linkClose" type="button" aria-label="Close">×</button></div>
-      <label class="field-label" for="linkName">Name</label><input class="field-input" id="linkName" maxlength="28" placeholder="GitHub" required>
-      <label class="field-label" for="linkUrl">Website address</label><input class="field-input" id="linkUrl" type="text" inputmode="url" placeholder="github.com" required>
-      <p class="form-error" id="linkError" role="alert"></p>
-      <div class="dialog-actions"><button class="button-secondary" id="linkCancel" type="button">Cancel</button><button class="button-primary" type="submit">Add shortcut</button></div>
-    </form>
-  </dialog>
-  <script type="module" src="app.js"></script>
-</body>
-</html>
+<body data-theme="obsidian">
+<main class="shell">
+<header class="topbar"><a class="brand" href="#" aria-label="Bravium home">bravium<span>.</span></a><div class="top-actions"><span class="privacy">PRIVATE BY DESIGN</span><button class="round-btn" id="settingsOpen" aria-label="Customize Bravium" title="Customize">☷</button></div></header>
+<section class="hero">
+<div class="date" id="dateLine"></div><time id="clock" class="clock">09:41</time><p id="greeting" class="greeting">A little more room to think.</p>
+<form id="searchForm" class="search" role="search"><span class="search-icon" aria-hidden="true">⌕</span><label class="sr-only" for="searchInput">Search or enter a URL</label><input id="searchInput" type="search" name="q" placeholder="Search anything, or enter a URL…" autocomplete="off" spellcheck="false" required><select id="searchEngine" aria-label="Search provider"><option value="brave">Brave</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube</option><option value="github">GitHub</option></select><button class="search-submit" type="submit" aria-label="Search">↗</button></form>
+<div class="search-hint"><kbd>/</kbd> to search <span>·</span> <kbd>Enter</kbd> to open</div>
+</section>
+<section class="workspace" aria-label="Widgets">
+<div class="section-head"><div><span class="overline">YOUR SPACE</span><h1>Make it yours.</h1></div><button class="subtle-btn" id="manageWidgets">Customize widgets <span>↗</span></button></div>
+<div id="widgetGrid" class="widget-grid"></div>
+</section>
+<footer class="footer"><span>BRAVIUM <i>·</i> A QUIETER START PAGE</span><div><button id="backupExport">Export</button><button id="backupImport">Import</button><input id="backupFile" type="file" accept="application/json" hidden></div></footer>
+</main>
+<dialog id="settingsDialog" class="dialog"><form method="dialog" class="dialog-inner"><div class="dialog-head"><div><span class="overline">PERSONALIZE</span><h2>Appearance</h2></div><button class="round-btn" value="cancel" aria-label="Close">×</button></div><label class="setting">Theme<select id="themeSelect"><option value="obsidian">Obsidian</option><option value="frost">Apple Frost</option><option value="marvel">Marvel</option><option value="dc">DC</option><option value="nebula">Nebula</option><option value="paper">Paper</option></select></label><label class="setting">Clock<select id="clockFormat"><option value="24">24-hour</option><option value="12">12-hour</option></select></label><label class="setting">Search provider<select id="defaultEngine"><option value="brave">Brave</option><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="youtube">YouTube</option><option value="github">GitHub</option></select></label><p class="fineprint">Themes change the interface palette only. Bravium stays local-first; no accounts, tracking or remote artwork.</p><div class="dialog-actions"><button class="danger-btn" id="resetData" type="button">Reset preferences</button><button class="primary-btn" value="done">Done</button></div></form></dialog>
+<dialog id="widgetDialog" class="dialog"><form method="dialog" class="dialog-inner"><div class="dialog-head"><div><span class="overline">LAYOUT</span><h2>Choose your widgets</h2></div><button class="round-btn" value="cancel" aria-label="Close">×</button></div><div id="widgetChoices" class="widget-choices"></div><p class="fineprint">Turn widgets on or off. Your choices are saved on this device.</p><div class="dialog-actions"><span></span><button class="primary-btn" value="done">Done</button></div></form></dialog>
+<dialog id="linkDialog" class="dialog"><form id="linkForm" class="dialog-inner"><div class="dialog-head"><div><span class="overline">QUICK ACCESS</span><h2>Add an app</h2></div><button class="round-btn" id="linkClose" type="button" aria-label="Close">×</button></div><label class="field-label" for="linkName">App or website name</label><input class="field" id="linkName" maxlength="28" placeholder="Figma" required><label class="field-label" for="linkUrl">Website address</label><input class="field" id="linkUrl" inputmode="url" placeholder="figma.com" required><p id="linkError" class="error" role="alert"></p><div class="dialog-actions"><button class="danger-btn" id="linkCancel" type="button">Cancel</button><button class="primary-btn" type="submit">Add app</button></div></form></dialog>
+<script type="module" src="app.js"></script></body></html>
