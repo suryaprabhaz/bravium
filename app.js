@@ -36,7 +36,7 @@ function bind(){
  $("searchEngine").value=state.searchEngine;$("searchForm").onsubmit=e=>{e.preventDefault();const value=$("searchInput").value.trim();if(!value)return;const url=resolveSearch(value,state.searchEngine);if(url)location.assign(url)};
  $("searchInput").addEventListener("keydown",e=>{if(e.key==="Escape")e.target.value=""});
  $("settingsOpen").onclick=()=>{const a=state.appearance;$("themeSelect").value=state.theme;$("accentColor").value=a.accent;$("densitySelect").value=a.density;$("radiusRange").value=a.radius;$("clockFormat").value=state.clockFormat;$("nameInput").value=state.name;$("overlayRange").value=state.background.overlay;$("customCSS").value=a.customCSS;$("settingsDialog").showModal()};
- $("openPanel").onclick=()=>chrome.runtime.sendMessage({type:"BRAVIUM_OPEN_PANEL"});
+ $("openPanel").onclick=()=>chrome.windows.getCurrent().then(w=>chrome.sidePanel.open({windowId:w.id}));
  $("addBoard").onclick=()=>$("boardDialog").showModal();$("addWidget").onclick=$("customizeWidgets").onclick=()=>{renderWidgetChoices();$("widgetDialog").showModal()};
  $("linkForm").onsubmit=async e=>{e.preventDefault();const name=$("linkName").value.trim(),url=normalizeAddress($("linkUrl").value),board=state.boards.find(x=>x.id===$("linkBoard").value);if(!name||!url||!board){$("linkError").textContent="Enter a valid name and website.";return}board.links.push({id:crypto.randomUUID(),name,url});await persist();$("linkDialog").close();e.target.reset();renderBoards()};
  $("boardForm").onsubmit=async e=>{e.preventDefault();const name=$("boardName").value.trim();if(!name)return;const b={id:crypto.randomUUID(),name,links:[]};state.boards.push(b);activeBoard=b.id;await persist();$("boardDialog").close();e.target.reset();renderBoards()};
