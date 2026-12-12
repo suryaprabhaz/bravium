@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bravium Command Center</title><link rel="stylesheet" href="sidepanel.css"></head><body>
+<header class="header"><div><div class="eyebrow">BRAVIUM / COMMAND CENTER</div><h1>Tabs & spaces</h1></div><button id="refresh" class="icon-btn" title="Refresh tabs" aria-label="Refresh">↻</button></header>
+<label class="search"><span>⌕</span><input id="query" type="search" placeholder="Search tabs, bookmarks, history…" autocomplete="off"><kbd>Ctrl K</kbd></label>
+<nav class="filters" aria-label="Sources"><button class="filter active" data-filter="tabs">Tabs</button><button class="filter" data-filter="bookmarks">Bookmarks</button><button class="filter" data-filter="history">History</button><button class="filter" data-filter="recent">Recently closed</button></nav>
+<section class="toolbar"><div id="summary">Loading tabs…</div><select id="sort" aria-label="Sort tabs"><option value="recent">Recent activity</option><option value="title">Title A–Z</option><option value="domain">Domain</option></select></section>
+<section id="spaces" class="spaces"></section><main id="results" class="results" aria-live="polite"></main>
+<footer class="footer"><button id="groupDomains">Group visible by domain</button><button id="closeDuplicates">Close duplicates</button><button id="closeOld">Close tabs older than 7 days</button></footer>
+<script type="module" src="sidepanel.js"></script></body></html>
