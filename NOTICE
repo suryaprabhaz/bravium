@@ -1,0 +1,11 @@
+Bravium is an independent implementation informed by the feature concepts and product direction of BetterTab:
+https://github.com/rahul-codes-insta/better-tab
+
+BetterTab is Copyright (c) 2026 Rahul Codes and is distributed under the MIT License.
+Its license permits use, modification, distribution and sublicensing subject to retaining
+the copyright notice and permission notice when copying or redistributing its source.
+Bravium 2.0 does not bundle BetterTab source files or assets; the repository is credited
+as the open-source reference that informed this redesign.
+
+If Bravium later incorporates BetterTab source code or assets, retain the original
+copyright and MIT license notices in the corresponding distribution.
