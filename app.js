@@ -1,187 +1,25 @@
-import { resolveSearch, localClockParts, localDateLabel, normalizeAddress } from "./core.js";
-
-const $ = id => document.getElementById(id);
-const STORAGE_KEY = "bravium.clean.v2";
-const DEFAULTS = {
-  theme: "dark", clockFormat: "24", searchEngine: "brave",
-  links: [
-    {id:"youtube",name:"YouTube",url:"https://www.youtube.com"},
-    {id:"github",name:"GitHub",url:"https://github.com"},
-    {id:"gmail",name:"Gmail",url:"https://mail.google.com"},
-    {id:"chatgpt",name:"ChatGPT",url:"https://chatgpt.com"},
-    {id:"drive",name:"Drive",url:"https://drive.google.com"},
-    {id:"reddit",name:"Reddit",url:"https://www.reddit.com"}
-  ],
-  tasks: [], note: ""
-};
-let state = structuredClone(DEFAULTS);
-let noteSaveHandle = 0;
-let timer = {duration:1500,remaining:1500,endsAt:0,running:false,mode:"FOCUS",handle:0};
-
-async function loadState() {
-  try {
-    const result = await chrome.storage.local.get(STORAGE_KEY);
-    state = sanitizeState(result[STORAGE_KEY]);
-  } catch {
-    try { state = sanitizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")); }
-    catch { state = structuredClone(DEFAULTS); }
-  }
-}
-function sanitizeState(value) {
-  if (!value || typeof value !== "object") return structuredClone(DEFAULTS);
-  const data = {...structuredClone(DEFAULTS),...value};
-  data.theme = ["dark","light","slate"].includes(data.theme) ? data.theme : "dark";
-  data.clockFormat = data.clockFormat === "12" ? "12" : "24";
-  data.searchEngine = ["brave","google","duckduckgo","bing","youtube","github"].includes(data.searchEngine) ? data.searchEngine : "brave";
-  data.links = Array.isArray(data.links) ? data.links.filter(x => x && typeof x.name === "string" && normalizeAddress(x.url)).slice(0,24) : structuredClone(DEFAULTS.links);
-  data.tasks = Array.isArray(data.tasks) ? data.tasks.filter(x => x && typeof x.text === "string").slice(0,200) : [];
-  data.note = typeof data.note === "string" ? data.note.slice(0,12000) : "";
-  return data;
-}
-async function saveState() {
-  try { await chrome.storage.local.set({[STORAGE_KEY]:state}); }
-  catch { localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
-}
-function applyPreferences() {
-  document.body.dataset.theme = state.theme;
-  $("themeSelect").value = state.theme;
-  $("clockFormat").value = state.clockFormat;
-  $("defaultEngine").value = state.searchEngine;
-  $("searchEngine").value = state.searchEngine;
-}
-function updateClock() {
-  const now = new Date();
-  const parts = localClockParts(now,state.clockFormat);
-  $("clock").textContent = parts.time;
-  $("clock").dateTime = now.toISOString();
-  $("dateLine").textContent = localDateLabel(now);
-  const hour = Number(new Intl.DateTimeFormat("en-US",{hour:"numeric",hourCycle:"h23"}).format(now));
-  $("greeting").textContent = hour < 12 ? "A clear space for the next thing." : hour < 18 ? "Make the hours count." : "Close the day on your terms.";
-  const minutes = now.getHours()*60 + now.getMinutes();
-  const percent = Math.floor((minutes/1440)*100);
-  $("dayProgress").style.width = percent + "%";
-  $("dayPercent").textContent = percent + "%";
-  $("dayCopy").textContent = percent < 35 ? "Plenty of day left." : percent < 75 ? "Keep a steady pace." : "Finish with intention.";
-}
-function renderLinks() {
-  const grid = $("linkGrid");
-  grid.replaceChildren();
-  for (const link of state.links) {
-    const item = document.createElement("div");
-    item.className = "link-item";
-    const anchor = document.createElement("a");
-    anchor.href = link.url; anchor.target = "_self"; anchor.rel = "noopener";
-    anchor.className = "link-item"; anchor.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;gap:11px;padding:13px;text-decoration:none;color:inherit;border:0;background:transparent";
-    const icon = document.createElement("span"); icon.className="link-icon"; icon.textContent=link.name.slice(0,1).toUpperCase();
-    const name = document.createElement("span"); name.className="link-name"; name.textContent=link.name;
-    anchor.append(icon,name);
-    const remove = document.createElement("button"); remove.type="button"; remove.className="link-remove"; remove.textContent="×"; remove.setAttribute("aria-label","Remove "+link.name);
-    remove.addEventListener("click",async event=>{event.preventDefault();event.stopPropagation();state.links=state.links.filter(x=>x.id!==link.id);await saveState();renderLinks()});
-    item.append(anchor,remove);grid.append(item);
-  }
-}
-function renderTasks() {
-  const list=$("taskList");list.replaceChildren();
-  const open=state.tasks.filter(t=>!t.done).length;
-  $("taskCount").textContent=open+" open";
-  $("taskEmpty").hidden=state.tasks.length>0;
-  for(const task of state.tasks){
-    const li=document.createElement("li");li.className="task-row"+(task.done?" completed":"");
-    const check=document.createElement("input");check.type="checkbox";check.checked=!!task.done;check.setAttribute("aria-label","Complete "+task.text);
-    check.addEventListener("change",async()=>{task.done=check.checked;renderTasks();await saveState()});
-    const text=document.createElement("span");text.textContent=task.text;
-    const del=document.createElement("button");del.type="button";del.className="task-delete";del.textContent="×";del.setAttribute("aria-label","Delete "+task.text);
-    del.addEventListener("click",async()=>{state.tasks=state.tasks.filter(x=>x.id!==task.id);renderTasks();await saveState()});
-    li.append(check,text,del);list.append(li);
-  }
-}
-function openDialog(id){$(id).showModal()}
-function closeDialog(id){$(id).close()}
-function renderTimer() {
-  const remaining=timer.running?Math.max(0,Math.ceil((timer.endsAt-Date.now())/1000)):timer.remaining;
-  const mins=String(Math.floor(remaining/60)).padStart(2,"0"),secs=String(remaining%60).padStart(2,"0");
-  $("timerDisplay").textContent=mins+":"+secs;
-  $("timerMode").textContent=timer.mode;
-  $("timerStart").textContent=timer.running?"Pause":remaining===0?"Start again":"Start";
-  if(timer.running&&remaining===0){timer.running=false;timer.remaining=0;clearInterval(timer.handle);timer.handle=0;$("timerStart").textContent="Start again"}
-}
-function setTimer(minutes,mode) {
-  clearInterval(timer.handle);timer.handle=0;timer.duration=minutes*60;timer.remaining=timer.duration;timer.endsAt=0;timer.running=false;timer.mode=mode;renderTimer();
-}
-function toggleTimer() {
-  if(timer.running){timer.remaining=Math.max(0,Math.ceil((timer.endsAt-Date.now())/1000));timer.running=false;clearInterval(timer.handle);timer.handle=0}
-  else {if(timer.remaining<=0)timer.remaining=timer.duration;timer.endsAt=Date.now()+timer.remaining*1000;timer.running=true;timer.handle=setInterval(renderTimer,250)}
-  renderTimer();
-}
-function exportBackup() {
-  const blob=new Blob([JSON.stringify({format:"bravium-backup",version:2,data:state},null,2)],{type:"application/json"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="bravium-backup.json";a.click();URL.revokeObjectURL(url);
-}
-async function importBackup(file) {
-  const parsed=JSON.parse(await file.text());
-  const candidate=parsed?.data||parsed;
-  if(!candidate||typeof candidate!=="object"||!Array.isArray(candidate.links)||!Array.isArray(candidate.tasks))throw new Error("This file is not a Bravium backup.");
-  state=sanitizeState(candidate);await saveState();location.reload();
-}
-function bindEvents() {
-  $("searchForm").addEventListener("submit",event=>{
-    event.preventDefault();
-    const destination=resolveSearch($("searchInput").value,state.searchEngine);
-    if(destination)location.assign(destination);
-  });
-  $("searchEngine").addEventListener("change",async()=>{state.searchEngine=$("searchEngine").value; $("defaultEngine").value=state.searchEngine;await saveState()});
-  $("settingsOpen").addEventListener("click",()=>openDialog("settingsDialog"));
-  $("settingsDialog").addEventListener("change",async event=>{
-    if(event.target.id==="themeSelect")state.theme=event.target.value;
-    if(event.target.id==="clockFormat")state.clockFormat=event.target.value;
-    if(event.target.id==="defaultEngine")state.searchEngine=event.target.value;
-    applyPreferences();updateClock();await saveState();
-  });
-  $("addLinkOpen").addEventListener("click",()=>openDialog("linkDialog"));
-  $("linkClose").addEventListener("click",()=>closeDialog("linkDialog"));
-  $("linkCancel").addEventListener("click",()=>closeDialog("linkDialog"));
-  $("linkForm").addEventListener("submit",async event=>{
-    event.preventDefault();
-    const name=$("linkName").value.trim(),raw=$("linkUrl").value.trim(),url=normalizeAddress(raw);
-    if(!name||!url){$("linkError").textContent="Enter a name and a valid website address.";return}
-    if(state.links.length>=24){$("linkError").textContent="You can save up to 24 shortcuts.";return}
-    state.links.push({id:crypto.randomUUID(),name,url});await saveState();renderLinks();event.target.reset();$("linkError").textContent="";closeDialog("linkDialog");
-  });
-  $("taskForm").addEventListener("submit",async event=>{
-    event.preventDefault();const text=$("taskInput").value.trim();if(!text)return;
-    state.tasks.unshift({id:crypto.randomUUID(),text,done:false});$("taskInput").value="";renderTasks();await saveState();
-  });
-  $("noteInput").value=state.note;
-  $("noteInput").addEventListener("input",()=>{
-    state.note=$("noteInput").value;$("noteStatus").textContent="Saving…";clearTimeout(noteSaveHandle);
-    noteSaveHandle=setTimeout(async()=>{await saveState();$("noteStatus").textContent="Saved locally"},250);
-  });
-  $("timerStart").addEventListener("click",toggleTimer);
-  $("timerReset").addEventListener("click",()=>setTimer(timer.duration/60,timer.mode));
-  document.querySelector(".timer-presets").addEventListener("click",event=>{
-    const button=event.target.closest("[data-minutes]");if(button)setTimer(Number(button.dataset.minutes),button.dataset.mode);
-  });
-  $("backupExport").addEventListener("click",exportBackup);
-  $("backupImport").addEventListener("click",()=>$("backupFile").click());
-  $("backupFile").addEventListener("change",async event=>{
-    const file=event.target.files?.[0];if(!file)return;
-    try{await importBackup(file)}catch(error){alert(error.message||"Could not import backup.")}finally{event.target.value=""}
-  });
-  $("resetData").addEventListener("click",async()=>{
-    if(!confirm("Reset Bravium settings, shortcuts, tasks and note? This cannot be undone."))return;
-    state=structuredClone(DEFAULTS);await saveState();location.reload();
-  });
-  $("searchInput").addEventListener("keydown",event=>{if(event.key==="Escape")event.target.value=""});
-  document.addEventListener("keydown",event=>{
-    if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
-    if(event.key==="/"&&!event.target.closest("input,textarea,select")){event.preventDefault();$("searchInput").focus()}
-  });
-}
-await loadState();
-applyPreferences();
-renderLinks();
-renderTasks();
-bindEvents();
-updateClock();
-renderTimer();
-setInterval(updateClock,1000);
+import {resolveSearch,localClockParts,localDateLabel,normalizeAddress} from "./core.js";
+const $=id=>document.getElementById(id),KEY="bravium.clean.v2";
+const WIDGETS=[{id:"shortcuts",name:"App launcher",description:"Your pinned apps and websites"},{id:"focus",name:"Focus timer",description:"A small timer when you need it"},{id:"quote",name:"Daily thought",description:"A quiet prompt for the day"}];
+const DEFAULTS={theme:"obsidian",clockFormat:"24",searchEngine:"brave",widgets:["shortcuts","focus","quote"],links:[{id:"youtube",name:"YouTube",url:"https://youtube.com"},{id:"github",name:"GitHub",url:"https://github.com"},{id:"chatgpt",name:"ChatGPT",url:"https://chatgpt.com"},{id:"gmail",name:"Gmail",url:"https://mail.google.com"},{id:"drive",name:"Google Drive",url:"https://drive.google.com"},{id:"reddit",name:"Reddit",url:"https://reddit.com"}]};
+let state=structuredClone(DEFAULTS),timer={duration:1500,remaining:1500,endsAt:0,running:false,handle:0};
+const marks={youtube:["▶","#ff4545"],github:["⌘","#d5d9e0"],chatgpt:["✳","#7bd7b0"],gmail:["M","#e66b62"],"google drive":["△","#79a9ff"],reddit:["●","#ff754d"],figma:["◈","#b58cff"],notion:["N","#e8e8e8"],spotify:["◉","#55d68a"],netflix:["N","#ee4545"],discord:["◕","#9c9cff"],linkedin:["in","#72a9e8"],x:["𝕏","#e8e8e8"],instagram:["◎","#d98ac7"],twitch:["▣","#b18aff"],amazon:["a","#f2b95d"],perplexity:["✳","#8ed5dc"],claude:["✳","#d6a77b"]};
+function clean(v){if(!v||typeof v!=="object")return structuredClone(DEFAULTS);return {...structuredClone(DEFAULTS),...v,theme:["obsidian","frost","marvel","dc","nebula","paper"].includes(v.theme)?v.theme:"obsidian",clockFormat:v.clockFormat==="12"?"12":"24",searchEngine:["brave","google","duckduckgo","bing","youtube","github"].includes(v.searchEngine)?v.searchEngine:"brave",widgets:Array.isArray(v.widgets)?v.widgets.filter(x=>WIDGETS.some(w=>w.id===x)):structuredClone(DEFAULTS.widgets),links:Array.isArray(v.links)?v.links.filter(x=>x&&typeof x.name==="string"&&normalizeAddress(x.url)).slice(0,24):structuredClone(DEFAULTS.links)}}
+async function load(){try{const x=await chrome.storage.local.get(KEY);state=clean(x[KEY])}catch{try{state=clean(JSON.parse(localStorage.getItem(KEY)||"null"))}catch{state=structuredClone(DEFAULTS)}}}
+async function save(){try{await chrome.storage.local.set({[KEY]:state})}catch{localStorage.setItem(KEY,JSON.stringify(state))}}
+function prefs(){document.body.dataset.theme=state.theme;$("themeSelect").value=state.theme;$("clockFormat").value=state.clockFormat;$("defaultEngine").value=state.searchEngine;$("searchEngine").value=state.searchEngine}
+function clock(){const d=new Date();$("clock").textContent=localClockParts(d,state.clockFormat).time;$("clock").dateTime=d.toISOString();$("dateLine").textContent=localDateLabel(d);const h=d.getHours();$("greeting").textContent=h<12?"A little more room to think.":h<18?"Find your next good idea.":"A calmer way to close the day."}
+function mark(name){const key=name.toLowerCase(),entry=marks[key]||[name.trim().slice(0,2).toUpperCase(),"var(--accent)"];return entry}
+function renderLinks(){const grid=document.createElement("div");grid.className="app-grid";for(const l of state.links){const a=document.createElement("a");a.className="app-tile";a.href=l.url;a.title=l.name;const [glyph,color]=mark(l.name);const logo=document.createElement("span");logo.className="app-logo";logo.style.setProperty("--logo-color",color);logo.textContent=glyph;const name=document.createElement("span");name.className="app-name";name.textContent=l.name;const remove=document.createElement("button");remove.className="remove-app";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Remove "+l.name);remove.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();state.links=state.links.filter(x=>x.id!==l.id);await save();renderWidgets()});a.append(logo,name,remove);grid.append(a)}const add=document.createElement("button");add.className="app-tile add-app";add.type="button";add.innerHTML='<span class="app-logo">＋</span><span class="app-name">Add app</span>';add.addEventListener("click",()=>open("linkDialog"));grid.append(add);return grid}
+function timerMarkup(){const wrap=document.createElement("div");wrap.className="focus-widget";const display=document.createElement("div");display.className="timer-number";display.id="timerDisplay";const controls=document.createElement("div");controls.className="timer-actions";const toggle=document.createElement("button");toggle.className="primary-btn";toggle.id="timerToggle";toggle.type="button";toggle.textContent=timer.running?"Pause":"Start";toggle.addEventListener("click",toggleTimer);const reset=document.createElement("button");reset.className="secondary-btn";reset.type="button";reset.textContent="Reset";reset.addEventListener("click",()=>setTimer(25));controls.append(toggle,reset);const presets=document.createElement("div");presets.className="presets";for(const [m,label] of [[25,"25 min"],[5,"5 min"],[15,"15 min"]]){const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",()=>setTimer(m));presets.append(b)}wrap.append(display,controls,presets);updateTimerText(display,toggle);return wrap}
+function updateTimerText(display=$("timerDisplay"),toggle=$("timerToggle")){if(!display)return;const left=timer.running?Math.max(0,Math.ceil((timer.endsAt-Date.now())/1000)):timer.remaining;display.textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(toggle)toggle.textContent=timer.running?"Pause":"Start";if(timer.running&&left===0){timer.running=false;timer.remaining=0;clearInterval(timer.handle);updateTimerText()}}
+function setTimer(m){clearInterval(timer.handle);timer={...timer,duration:m*60,remaining:m*60,endsAt:0,running:false,handle:0};updateTimerText()}
+function toggleTimer(){if(timer.running){timer.remaining=Math.max(0,Math.ceil((timer.endsAt-Date.now())/1000));timer.running=false;clearInterval(timer.handle)}else{if(timer.remaining<=0)timer.remaining=timer.duration;timer.endsAt=Date.now()+timer.remaining*1000;timer.running=true;timer.handle=setInterval(updateTimerText,250)}updateTimerText()}
+const thoughts=["Make space for what matters.","Start small. Stay curious.","Clarity is a feature.","One good thing at a time.","Less noise. Better focus."];
+function renderWidgets(){const grid=$("widgetGrid");grid.replaceChildren();for(const id of state.widgets){const card=document.createElement("article");card.className="widget";if(id==="shortcuts"){const head=document.createElement("div");head.className="widget-head";head.innerHTML='<div><span class="overline">LAUNCHPAD</span><h2>Apps & websites</h2></div>';card.append(head,renderLinks())}if(id==="focus"){const head=document.createElement("div");head.className="widget-head";head.innerHTML='<div><span class="overline">TAKE A MOMENT</span><h2>Focus</h2></div><span class="widget-tag">LOCAL TIMER</span>';card.append(head,timerMarkup())}if(id==="quote"){const head=document.createElement("div");head.className="widget-head";head.innerHTML='<div><span class="overline">A SMALL REMINDER</span><h2>Daily thought</h2></div>';const thought=document.createElement("p");thought.className="thought";thought.textContent=thoughts[new Date().getDate()%thoughts.length];card.append(head,thought)}grid.append(card)}if(!state.widgets.length){const empty=document.createElement("p");empty.className="empty-widgets";empty.textContent="Your space is clear. Add a widget from Customize widgets.";grid.append(empty)}}
+function renderChoices(){const root=$("widgetChoices");root.replaceChildren();for(const w of WIDGETS){const label=document.createElement("label");label.className="choice";const copy=document.createElement("span");copy.innerHTML="<strong>"+w.name+"</strong><small>"+w.description+"</small>";const input=document.createElement("input");input.type="checkbox";input.checked=state.widgets.includes(w.id);input.addEventListener("change",async()=>{state.widgets=input.checked?[...state.widgets,w.id]:state.widgets.filter(x=>x!==w.id);await save();renderWidgets()});label.append(copy,input);root.append(label)}}
+function open(id){$(id).showModal()}function close(id){$(id).close()}
+function exportData(){const blob=new Blob([JSON.stringify({format:"bravium-backup",version:3,data:state},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="bravium-backup.json";a.click();URL.revokeObjectURL(url)}
+async function importData(file){const p=JSON.parse(await file.text()),d=p?.data||p;if(!d||!Array.isArray(d.links))throw Error("Not a Bravium backup.");state=clean(d);await save();location.reload()}
+function bind(){ $("searchForm").addEventListener("submit",e=>{e.preventDefault();const url=resolveSearch($("searchInput").value,state.searchEngine);if(url)location.assign(url)});$("searchEngine").addEventListener("change",async()=>{state.searchEngine=$("searchEngine").value;$("defaultEngine").value=state.searchEngine;await save()});$("settingsOpen").addEventListener("click",()=>open("settingsDialog"));$("manageWidgets").addEventListener("click",()=>open("widgetDialog"));$("settingsDialog").addEventListener("change",async e=>{if(e.target.id==="themeSelect")state.theme=e.target.value;if(e.target.id==="clockFormat")state.clockFormat=e.target.value;if(e.target.id==="defaultEngine")state.searchEngine=e.target.value;prefs();clock();await save()});$("linkClose").addEventListener("click",()=>close("linkDialog"));$("linkCancel").addEventListener("click",()=>close("linkDialog"));$("linkForm").addEventListener("submit",async e=>{e.preventDefault();const name=$("linkName").value.trim(),url=normalizeAddress($("linkUrl").value);if(!name||!url){$("linkError").textContent="Enter a name and a valid web address.";return}if(state.links.length>=24){$("linkError").textContent="The app launcher supports up to 24 links.";return}state.links.push({id:crypto.randomUUID(),name,url});await save();renderWidgets();e.target.reset();$("linkError").textContent="";close("linkDialog")});$("backupExport").addEventListener("click",exportData);$("backupImport").addEventListener("click",()=>$("backupFile").click());$("backupFile").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{await importData(f)}catch(err){alert(err.message)}finally{e.target.value=""}});$("resetData").addEventListener("click",async()=>{if(!confirm("Reset Bravium preferences, widgets and shortcuts?"))return;state=structuredClone(DEFAULTS);await save();location.reload()});$("searchInput").addEventListener("keydown",e=>{if(e.key==="Escape")e.target.value=""});document.addEventListener("keydown",e=>{if(!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key==="/"&&!e.target.closest("input,textarea,select")){e.preventDefault();$("searchInput").focus()}})}
+await load();prefs();clock();renderChoices();renderWidgets();bind();setInterval(clock,1000);
