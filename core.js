@@ -1,36 +1,80 @@
+export const STORAGE_KEY = "bravium.v3";
+export const LEGACY_KEY = "bravium.clean.v2";
 export const ENGINES = Object.freeze({
-  brave: q => "https://search.brave.com/search?q=" + encodeURIComponent(q),
-  google: q => "https://www.google.com/search?q=" + encodeURIComponent(q),
-  duckduckgo: q => "https://duckduckgo.com/?q=" + encodeURIComponent(q),
-  bing: q => "https://www.bing.com/search?q=" + encodeURIComponent(q),
-  youtube: q => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q),
-  github: q => "https://github.com/search?q=" + encodeURIComponent(q)
+  brave:q=>"https://search.brave.com/search?q="+encodeURIComponent(q),
+  google:q=>"https://www.google.com/search?q="+encodeURIComponent(q),
+  duckduckgo:q=>"https://duckduckgo.com/?q="+encodeURIComponent(q),
+  bing:q=>"https://www.bing.com/search?q="+encodeURIComponent(q),
+  youtube:q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q),
+  github:q=>"https://github.com/search?q="+encodeURIComponent(q),
+  wikipedia:q=>"https://en.wikipedia.org/w/index.php?search="+encodeURIComponent(q)
 });
-export function normalizeAddress(value) {
-  const raw = String(value ?? "").trim();
-  if (!raw) return null;
-  if (/^(https?:\/\/|ftp:\/\/)/i.test(raw)) {
-    try { const url = new URL(raw); return ["http:","https:"].includes(url.protocol) ? url.href : null; } catch { return null; }
+export function normalizeAddress(value){
+  const raw=String(value??"").trim(); if(!raw)return null;
+  try{
+    const url=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)?raw:"https://"+raw);
+    if(!["http:","https:"].includes(url.protocol))return null;
+    if(!url.hostname||url.username||url.password)return null;
+    return url.href;
+  }catch{return null}
+}
+export function resolveSearch(value,engine="brave"){
+  const q=String(value??"").trim(); if(!q)return null;
+  const direct=normalizeAddress(q); return direct||((ENGINES[engine]||ENGINES.brave)(q));
+}
+export function domainOf(url){
+  try{return new URL(url).hostname.replace(/^www\./,"").toLowerCase()}catch{return "Other"}
+}
+export function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+export function localClock(date=new Date(),format="24",locale=undefined){
+  return new Intl.DateTimeFormat(locale,{hour:"2-digit",minute:"2-digit",hourCycle:format==="12"?"h12":"h23"}).format(date);
+}
+export function localDate(date=new Date(),locale=undefined){
+  return new Intl.DateTimeFormat(locale,{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(date);
+}
+export const DEFAULT_STATE={
+  schema:3,theme:"midnight",clockFormat:"24",searchEngine:"brave",name:"",
+  background:{type:"none",value:"",overlay:38,blur:0},
+  appearance:{density:"comfortable",radius:18,accent:"#a6b4c8",font:"system",customCSS:""},
+  boards:[{id:"main",name:"Essentials",links:[
+    {id:"github",name:"GitHub",url:"https://github.com",icon:"github"},
+    {id:"youtube",name:"YouTube",url:"https://youtube.com",icon:"youtube"},
+    {id:"chatgpt",name:"ChatGPT",url:"https://chatgpt.com",icon:"sparkles"},
+    {id:"gmail",name:"Gmail",url:"https://mail.google.com",icon:"mail"},
+    {id:"drive",name:"Drive",url:"https://drive.google.com",icon:"cloud"},
+    {id:"reddit",name:"Reddit",url:"https://reddit.com",icon:"message-circle"}
+  ]}],
+  widgets:["bookmarks","focus","tasks","calendar","calculator","recent"],
+  tasks:[],note:"",worldClocks:["Asia/Kolkata","Europe/London","America/New_York"],
+  weather:{enabled:false,city:"Chennai"},rss:[],hiddenTopSites:[],favoriteTabs:[],spaces:[],
+  quoteIndex:0
+};
+export function sanitizeState(input={}){
+  const s={...structuredClone(DEFAULT_STATE),...(input&&typeof input==="object"?input:{})};
+  s.schema=3;
+  if(!["midnight","paper","nord","dracula","forest","rose","system"].includes(s.theme))s.theme="midnight";
+  if(!["12","24"].includes(String(s.clockFormat)))s.clockFormat="24";
+  if(!ENGINES[s.searchEngine])s.searchEngine="brave";
+  s.boards=Array.isArray(s.boards)?s.boards.filter(b=>b&&typeof b.name==="string").map(b=>({...b,id:String(b.id||crypto.randomUUID()),links:Array.isArray(b.links)?b.links.filter(l=>l&&typeof l.name==="string"&&normalizeAddress(l.url)).map(l=>({...l,url:normalizeAddress(l.url)})):[]})):structuredClone(DEFAULT_STATE.boards);
+  s.widgets=Array.isArray(s.widgets)?[...new Set(s.widgets.filter(x=>["bookmarks","focus","tasks","calendar","calculator","recent","weather","worldclock","downloads","rss","quote","topSites"].includes(x)))]:structuredClone(DEFAULT_STATE.widgets);
+  s.tasks=Array.isArray(s.tasks)?s.tasks.filter(t=>t&&typeof t.text==="string").slice(0,500):[];
+  s.note=typeof s.note==="string"?s.note.slice(0,20000):"";
+  s.worldClocks=Array.isArray(s.worldClocks)?s.worldClocks.slice(0,8):structuredClone(DEFAULT_STATE.worldClocks);
+  s.rss=Array.isArray(s.rss)?s.rss.filter(x=>x&&typeof x.url==="string").slice(0,20):[];
+  s.appearance={...DEFAULT_STATE.appearance,...(s.appearance||{})};
+  s.background={...DEFAULT_STATE.background,...(s.background||{})};
+  return s;
+}
+export async function loadState(){
+  const all=await chrome.storage.local.get([STORAGE_KEY,LEGACY_KEY]);
+  if(all[STORAGE_KEY])return sanitizeState(all[STORAGE_KEY]);
+  const legacy=all[LEGACY_KEY];
+  if(legacy){
+    const migrated=sanitizeState({...legacy,boards:[{id:"main",name:"Essentials",links:(legacy.links||[]).map(x=>({...x,icon:x.id||"link"}))}]});
+    await chrome.storage.local.set({[STORAGE_KEY]:migrated}); return migrated;
   }
-  if (/^(localhost|[\w-]+\.[a-z]{2,})(:\d+)?([/?#].*)?$/i.test(raw)) {
-    try { return new URL("https://" + raw).href; } catch { return null; }
-  }
-  return null;
+  const fresh=sanitizeState(); await chrome.storage.local.set({[STORAGE_KEY]:fresh}); return fresh;
 }
-export function resolveSearch(value, engine = "brave") {
-  const query = String(value ?? "").trim();
-  if (!query) return null;
-  const address = normalizeAddress(query);
-  if (address) return address;
-  return (ENGINES[engine] || ENGINES.brave)(query);
-}
-export function localClockParts(date, format = "24", timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
-  const options = { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: format === "12" ? "h12" : "h23" };
-  const parts = new Intl.DateTimeFormat("en-GB", options).formatToParts(date);
-  const part = type => parts.find(item => item.type === type)?.value || "";
-  const hour = part("hour"), minute = part("minute"), second = part("second"), period = part("dayPeriod");
-  return { time: format === "12" ? hour + ":" + minute + (period ? " " + period.toLowerCase() : "") : hour + ":" + minute, second, timeZone };
-}
-export function localDateLabel(date, locale = undefined) {
-  return new Intl.DateTimeFormat(locale, { weekday:"long", day:"2-digit", month:"long", year:"numeric" }).format(date).toUpperCase();
-}
+export async function saveState(state){await chrome.storage.local.set({[STORAGE_KEY]:sanitizeState(state)})}
