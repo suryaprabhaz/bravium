@@ -25,8 +25,14 @@ export function resolveSearch(value,engine="brave"){
 export function domainOf(url){
   try{return new URL(url).hostname.replace(/^www\./,"").toLowerCase()}catch{return "Other"}
 }
-export function sanitizeCSS(value){
-  return String(value??'').slice(0,12000).replace(/@import[^;]*;?/gi,'').replace(/@font-face\s*\{[^}]*\}/gi,'').replace(/url\(\s*['\"]?\s*(?:https?:|javascript:|data:text|file:)[^)]*\)/gi,'none').replace(/expression\s*\(/gi,'').replace(/javascript:/gi,'').replace(/-moz-binding/gi,'');
+export function sanitizeCSS(value) {
+  return String(value ?? "").slice(0,12000)
+    .replace(/@import[^;]*;?/gi, "")
+    .replace(/@font-face\s*\{[^}]*\}/gi, "")
+    .replace(/url\([^)]*\)/gi, "none")
+    .replace(/expression\s*\(/gi, "")
+    .replace(/javascript:/gi, "")
+    .replace(/-moz-binding/gi, "");
 }
 export function escapeHTML(value){
   return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -68,8 +74,13 @@ export function sanitizeState(input={}){
   s.rss=Array.isArray(s.rss)?s.rss.filter(x=>x&&normalizeAddress(x.url)).slice(0,20).map(x=>({...x,url:normalizeAddress(x.url)})):[];
   s.appearance={...DEFAULT_STATE.appearance,...(s.appearance||{})};
   s.appearance.customCSS=sanitizeCSS(s.appearance.customCSS);
+  s.appearance.density=["compact","comfortable","spacious"].includes(s.appearance.density)?s.appearance.density:"comfortable";
+  s.appearance.radius=Math.max(8,Math.min(28,Number(s.appearance.radius)||18));
+  s.appearance.accent=/^#[0-9a-f]{6}$/i.test(s.appearance.accent)?s.appearance.accent:"#a6b4c8";
   s.background={...DEFAULT_STATE.background,...(s.background||{})};
-  if(typeof s.background.value!=='string'||s.background.value.length>3000000)s.background={...DEFAULT_STATE.background};
+  if(typeof s.background.value!=='string'||s.background.value.length>3000000||(s.background.value&&!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(s.background.value)))s.background={...DEFAULT_STATE.background};
+  s.background.type=s.background.value?"image":"none";
+  s.background.overlay=Math.max(0,Math.min(85,Number(s.background.overlay)||0));
   return s;
 }
 export async function loadState(){
