@@ -25,6 +25,9 @@ export function resolveSearch(value,engine="brave"){
 export function domainOf(url){
   try{return new URL(url).hostname.replace(/^www\./,"").toLowerCase()}catch{return "Other"}
 }
+export function sanitizeCSS(value){
+  return String(value??'').slice(0,12000).replace(/@import[^;]*;?/gi,'').replace(/@font-face\s*\{[^}]*\}/gi,'').replace(/url\(\s*['\"]?\s*(?:https?:|javascript:|data:text|file:)[^)]*\)/gi,'none').replace(/expression\s*\(/gi,'').replace(/javascript:/gi,'').replace(/-moz-binding/gi,'');
+}
 export function escapeHTML(value){
   return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
@@ -64,7 +67,9 @@ export function sanitizeState(input={}){
   s.worldClocks=Array.isArray(s.worldClocks)?s.worldClocks.slice(0,8):structuredClone(DEFAULT_STATE.worldClocks);
   s.rss=Array.isArray(s.rss)?s.rss.filter(x=>x&&typeof x.url==="string").slice(0,20):[];
   s.appearance={...DEFAULT_STATE.appearance,...(s.appearance||{})};
+  s.appearance.customCSS=sanitizeCSS(s.appearance.customCSS);
   s.background={...DEFAULT_STATE.background,...(s.background||{})};
+  if(typeof s.background.value!=='string'||s.background.value.length>3000000)s.background={...DEFAULT_STATE.background};
   return s;
 }
 export async function loadState(){
