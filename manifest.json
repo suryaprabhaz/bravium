@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"Bravium — Personal New Tab","version":"1.0.0","description":"A lightweight, private and customizable new-tab workspace for Brave.","chrome_url_overrides":{"newtab":"newtab.html"},"permissions":["storage"]}
