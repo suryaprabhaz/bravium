@@ -1,5 +1,11 @@
 # Bravium 3.0
 
+## Clean up a filtered workspace
+
+Search in Tabs or choose a group. Cleanup considers only the visible results. Pinned, active, audible and navigating tabs stay open. Duplicate detection compares complete URLs including fragments inside the same window, group and browsing mode. Inactive cleanup requires a known timestamp older than seven days.
+
+Review the count before confirming. Unsaved edits may still be lost. Press Escape to clear the query and refresh. Run `node --test cleanup.test.js` to check protected tabs and URL boundaries.
+
 Bravium is a local-first browser workspace for Brave and Chromium browsers. It combines a customizable new-tab dashboard with a dedicated side-panel tab manager.
 
 ## New-tab workspace
