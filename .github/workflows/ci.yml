@@ -13,3 +13,16 @@ jobs:
         with:
           node-version: 22
       - run: npm run check
+      - name: Package extension without development files
+        run: |
+          zip -q bravium-preview.zip manifest.json newtab.html sidepanel.html app.js background.js core.js cleanup.js sidepanel.js styles.css sidepanel.css LICENSE NOTICE README.md
+          unzip -t bravium-preview.zip
+          sha256sum bravium-preview.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bravium-preview-${{ github.sha }}
+          path: |
+            bravium-preview.zip
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
